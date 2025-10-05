@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Meteor Videos – Upload</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet" />
+<style>
+  :root{ --glass: rgba(255,255,255,.07); --stroke: rgba(120,180,255,.25); --glow: rgba(0,150,255,.25); --txt:#eaf6ff; --brand1:#a3d9ff; --brand2:#0077ff; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Orbitron",sans-serif;color:var(--txt);background:#000 url("Inicio.png") center/cover fixed no-repeat;min-height:100vh;padding:clamp(14px,2.5vw,24px)}
+  .overlay{position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(60% 40% at 50% 10%, rgba(0,15,40,.35), transparent 70%),linear-gradient(to bottom, rgba(0,0,0,.25), rgba(0,0,0,.65))}
+  .wrap{position:relative;z-index:1;width:min(1100px,94vw);margin:0 auto}
+  header{display:flex;gap:12px;justify-content:space-between;align-items:center;margin-bottom:14px}
+  h1{font-size:clamp(22px,5vw,36px);text-transform:uppercase;letter-spacing:.06em;color:#bfe4ff;text-shadow:0 0 14px #7cc7ff66}
+  .btn{background:linear-gradient(90deg,var(--brand1),var(--brand2),var(--brand1));background-size:300% 100%;color:#001428;border:none;padding:10px 16px;border-radius:12px;cursor:pointer;letter-spacing:.06em;font-weight:700;box-shadow:0 0 16px #0ab0ff5a,0 0 32px #42c7ff33;transition:transform .25s,background-position .35s;text-decoration:none;display:inline-block}
+  .btn:hover{transform:translateY(-1px);background-position:100% 0}
+  .ghost{background:var(--glass);color:var(--txt);border:1px solid var(--stroke);text-shadow:none}
+  .panel{background:var(--glass);border:2px solid var(--stroke);border-radius:16px;backdrop-filter:blur(10px);padding:16px;box-shadow:0 0 26px var(--glow),inset 0 0 14px rgba(255,255,255,.08)}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .step{background:rgba(255,255,255,.06);border:1px solid var(--stroke);border-radius:10px;padding:10px;text-align:center;font-size:12px;opacity:.7}
+  .step.active{opacity:1;box-shadow:0 0 12px rgba(0,150,255,.25)}
+  .content{display:grid;gap:14px}
+  .drop{border:2px dashed rgba(150,200,255,.4);border-radius:14px;padding:18px;text-align:center}
+  .drop.drag{background:rgba(150,200,255,.06);border-color:#9ad1ff}
+  .small{font-size:12px;opacity:.9}
+  .grid{display:grid;gap:14px;grid-template-columns:1fr}
+  @media (min-width:860px){.grid{grid-template-columns:1fr 1fr}}
+  .preview video{width:100%;border-radius:12px;background:#000;max-height:55vh}
+  .field{display:grid;gap:6px}
+  .field input[type="text"],.field textarea{width:100%;padding:12px;border-radius:12px;border:1px solid var(--stroke);background:rgba(255,255,255,.06);color:var(--txt);font-family:inherit;resize:vertical}
+  .actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+  .spacer{flex:1}
+  .progress{background:rgba(255,255,255,.08);border:1px solid var(--stroke);border-radius:10px;height:14px;overflow:hidden}
+  .bar{height:100%;width:0%;background:linear-gradient(90deg,#3ecbff,#0a78ff);transition:width .2s}
+  .center{text-align:center}
+</style>
+</head>
+<body>
+<div class="overlay"></div>
+
+<div class="wrap">
+  <header>
+    <h1>Upload Video</h1>
+    <div class="actions">
+      <a class="btn ghost" href="menu_gallery.html">Back to Gallery Menu</a>
+    </div>
+  </header>
+
+  <div class="steps">
+    <div class="step active" id="s1">1. File</div>
+    <div class="step" id="s2">2. Details</div>
+    <div class="step" id="s3">3. Review & Upload</div>
+  </div>
+
+  <!-- STEP 1 -->
+  <div class="panel content" id="stage1">
+    <div class="drop" id="drop">
+      <input id="file" type="file" accept="video/*" style="display:none" />
+      <p><strong>Drag & Drop</strong> your meteor video here, or <label for="file" style="text-decoration:underline; cursor:pointer;">browse</label>.</p>
+      <p class="small">Accepted: video/* — Max size depends on your device.</p>
+    </div>
+    <div class="preview center" id="previewEmpty"><p class="small">No file selected yet.</p></div>
+    <div class="preview" id="previewBox" style="display:none">
+      <video id="previewVideo" controls></video>
+      <p class="small" id="fileInfo"></p>
+    </div>
+    <div class="actions">
+      <span class="spacer"></span>
+      <button class="btn" id="toStep2" disabled>Next</button>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="panel content" id="stage2" style="display:none">
+    <div class="grid">
+      <div class="field">
+        <label for="title">Title</label>
+        <input id="title" type="text" placeholder="Meteor over Encarnación" required />
+      </div>
+      <div class="field">
+        <label for="desc">Description</label>
+        <textarea id="desc" rows="4" placeholder="Optional notes about this footage..."></textarea>
+      </div>
+      <div class="field">
+        <label>Estimated duration</label>
+        <input id="durationView" type="text" readonly />
+      </div>
+      <div class="field">
+        <label>File size</label>
+        <input id="sizeView" type="text" readonly />
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn ghost" id="back1">Back</button>
+      <button class="btn" id="toStep3">Continue</button>
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="panel content" id="stage3" style="display:none">
+    <h3>Review</h3>
+    <div class="grid">
+      <div>
+        <strong>Title:</strong> <span id="rTitle"></span><br/>
+        <strong>Description:</strong> <span id="rDesc"></span><br/>
+        <strong>Duration:</strong> <span id="rDur"></span><br/>
+        <strong>Size:</strong> <span id="rSize"></span>
+      </div>
+      <div class="preview"><video id="reviewVideo" controls></video></div>
+    </div>
+    <div>
+      <p class="small">Click <strong>Upload</strong> to save locally. When it finishes, you'll be redirected to the gallery.</p>
+      <div class="progress" aria-label="Upload progress"><div class="bar" id="bar"></div></div>
+    </div>
+    <div class="actions">
+      <button class="btn ghost" id="back2">Back</button>
+      <button class="btn" id="startUpload">Upload</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============= APP + IndexedDB ============= -->
+<script type="module">
+  /* ---------- IndexedDB adapter (simple) ---------- */
+  const DB_NAME = 'meteor_videos_db'; const STORE = 'videos';
+  let db;
+  function openDB(){
+    return new Promise((resolve,reject)=>{
+      const req = indexedDB.open(DB_NAME,1);
+      req.onupgradeneeded = (e)=>{
+        const db = e.target.result;
+        if(!db.objectStoreNames.contains(STORE)){
+          const s = db.createObjectStore(STORE,{keyPath:'id'});
+          s.createIndex('createdAt','createdAt',{unique:false});
+        }
+      };
+      req.onsuccess = ()=> resolve(req.result);
+      req.onerror = ()=> reject(req.error);
+    });
+  }
+  async function withStore(mode, fn){
+    if(!db) db = await openDB();
+    const tx = db.transaction(STORE,mode); const store = tx.objectStore(STORE);
+    const res = await fn(store); return new Promise((resv,rej)=>{ tx.oncomplete=()=>resv(res); tx.onerror=()=>rej(tx.error); });
+  }
+  const idb = {
+    async add(record){ return withStore('readwrite', s => s.add(record)); },
+  };
+
+  /* ---------- UI logic ---------- */
+  const s1 = document.getElementById('s1'), s2 = document.getElementById('s2'), s3 = document.getElementById('s3');
+  const stage1 = document.getElementById('stage1'), stage2 = document.getElementById('stage2'), stage3 = document.getElementById('stage3');
+  const fileInput = document.getElementById('file'); const drop = document.getElementById('drop');
+  const previewEmpty = document.getElementById('previewEmpty'); const previewBox = document.getElementById('previewBox');
+  const previewVideo = document.getElementById('previewVideo'); const fileInfo = document.getElementById('fileInfo'); const toStep2 = document.getElementById('toStep2');
+  const titleEl = document.getElementById('title'); const descEl = document.getElementById('desc'); const durationView = document.getElementById('durationView'); const sizeView = document.getElementById('sizeView');
+  const rTitle = document.getElementById('rTitle'); const rDesc = document.getElementById('rDesc'); const rDur = document.getElementById('rDur'); const rSize = document.getElementById('rSize'); const reviewVideo = document.getElementById('reviewVideo');
+  const back1 = document.getElementById('back1'); const back2 = document.getElementById('back2'); const toStep3 = document.getElementById('toStep3'); const startUpload = document.getElementById('startUpload'); const bar = document.getElementById('bar');
+
+  let file=null, objectURL=null, durationSec=0, thumbBlob=null;
+
+  function humanSize(bytes){ const u=['B','KB','MB','GB']; let i=0,n=bytes||0; while(n>=1024&&i<u.length-1){n/=1024;i++} return `${n.toFixed(n<10?2:1)} ${u[i]}`; }
+  function formatDur(sec){ const s=Math.round(sec||0); const m=Math.floor(s/60),r=s%60; return `${m}:${String(r).padStart(2,'0')}`; }
+  function setStep(k){ [s1,s2,s3].forEach(x=>x.classList.remove('active')); [stage1,stage2,stage3].forEach(x=>x.style.display='none'); if(k===1){s1.classList.add('active');stage1.style.display='grid'} if(k===2){s2.classList.add('active');stage2.style.display='grid'} if(k===3){s3.classList.add('active');stage3.style.display='grid'} }
+
+  // Capturar miniatura del video (frame ~1s)
+  function captureThumb(url){
+    return new Promise((resolve)=>{
+      const v=document.createElement('video'); v.src=url; v.muted=true; v.playsInline=true;
+      v.addEventListener('loadeddata',()=>{ v.currentTime=Math.min(1, v.duration/2 || 0.5); },{once:true});
+      v.addEventListener('seeked',()=>{
+        const w=480,h=Math.max(1,Math.round((v.videoHeight/v.videoWidth)*w)||270);
+        const c=document.createElement('canvas'); c.width=w;c.height=h; c.getContext('2d').drawImage(v,0,0,w,h);
+        c.toBlob(b=>resolve(b),'image/png',0.8);
+      },{once:true});
+    });
+  }
+
+  function showFile(f){
+    file=f;
+    if(!file || !file.type.startsWith('video/')) return;
+    if(objectURL) URL.revokeObjectURL(objectURL);
+    objectURL=URL.createObjectURL(file);
+
+    previewEmpty.style.display='none';
+    previewBox.style.display='block';
+    previewVideo.src=objectURL;
+    previewVideo.onloadedmetadata=async ()=>{
+      durationSec=previewVideo.duration||0;
+      fileInfo.textContent=`${file.name} • ${humanSize(file.size)} • ${formatDur(durationSec)}`;
+      titleEl.value=file.name.replace(/\.[^.]+$/,'');
+      durationView.value=formatDur(durationSec); sizeView.value=humanSize(file.size);
+      thumbBlob = await captureThumb(objectURL).catch(()=>null);
+      toStep2.disabled=false;
+    };
+  }
+
+  // File input & DnD
+  fileInput.addEventListener('change',e=>showFile(e.target.files[0]));
+  ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('drag')}));
+  ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('drag')}));
+  drop.addEventListener('drop',e=>showFile(e.dataTransfer.files[0]));
+
+  // Nav
+  document.getElementById('toStep2').addEventListener('click',()=>setStep(2));
+  back1.addEventListener('click',()=>setStep(1));
+  toStep3.addEventListener('click',()=>{
+    if(!titleEl.value.trim()) return alert('Please enter a title');
+    rTitle.textContent=titleEl.value.trim(); rDesc.textContent=descEl.value.trim()||'—';
+    rDur.textContent=durationView.value; rSize.textContent=sizeView.value;
+    reviewVideo.src=objectURL; setStep(3);
+  });
+  back2.addEventListener('click',()=>setStep(2));
+
+  // Guardar en IndexedDB y redirigir
+  startUpload.addEventListener('click', async ()=>{
+    if(!file) return;
+    startUpload.disabled=true;
+
+    // Simular progreso visual
+    let p=0; const t=setInterval(()=>{ p=Math.min(100,p+Math.random()*12); bar.style.width=p+'%'; if(p>=100){clearInterval(t)} },180);
+
+    const record={
+      id: crypto.randomUUID(),
+      title: titleEl.value.trim(),
+      description: descEl.value.trim(),
+      size: file.size,
+      type: file.type,
+      duration: durationSec,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+      blob: file,
+      thumbBlob: thumbBlob || null
+    };
+
+    // Guardar
+    await idb.add(record);
+
+    // Terminar barra si faltaba y redirigir
+    bar.style.width='100%';
+    setTimeout(()=> location.href='videos.html', 350);
+  });
+
+  setStep(1);
+</script>
+</body>
+</html>
+
